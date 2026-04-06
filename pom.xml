@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Parent: Spring Boot's parent POM.
+        Manages versions of all Spring libraries automatically.
+        You don't need to specify versions for Spring dependencies below.
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.4</version>
+        <relativePath/>
+    </parent>
+
+    <!-- Project identity -->
+    <groupId>com.gateway</groupId>
+    <artifactId>api-gateway</artifactId>
+    <version>1.0.0</version>
+    <name>api-gateway</name>
+
+    <properties>
+        <java.version>17</java.version>
+        <!-- Spring Cloud version — must match the Spring Boot version above -->
+        <spring-cloud.version>2023.0.1</spring-cloud.version>
+        <!-- JWT library version -->
+        <jjwt.version>0.12.5</jjwt.version>
+    </properties>
+
+    <dependencies>
+
+        <!--
+            1. SPRING CLOUD GATEWAY
+            The core dependency. Turns this app into a gateway.
+            Handles: routing, filter chain, reverse proxy.
+            Uses WebFlux (reactive/non-blocking) under the hood.
+        -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-gateway</artifactId>
+        </dependency>
+
+        <!--
+            2. REDIS (Reactive)
+            Reactive Redis client — must be reactive because the gateway is reactive.
+            Used by RateLimiterService to store per-user request counts.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis-reactive</artifactId>
+        </dependency>
+
+        <!--
+            3. SPRING SECURITY
+            We use this for its crypto/JWT utilities.
+            Default login behaviour is turned OFF in SecurityConfig.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!--
+            4. JWT — 3 jars, all required:
+            - jjwt-api     : compile-time interfaces (what you write code against)
+            - jjwt-impl    : runtime implementation  (the actual logic)
+            - jjwt-jackson : runtime JSON parser     (reads/writes token payload)
+        -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--
+            5. ACTUATOR
+            Adds management endpoints like /actuator/health.
+            Useful to check if the gateway is up without needing a JWT.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!--
+            6. LOMBOK
+            Reduces boilerplate code.
+            @RequiredArgsConstructor → auto-generates constructor for final fields.
+            @Slf4j                   → auto-generates a logger.
+        -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!--
+            7. TEST
+            JUnit 5 + Spring test utilities.
+            scope=test means this is only used during testing, not in the final app.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <!--
+        DEPENDENCY MANAGEMENT — Spring Cloud BOM (Bill of Materials)
+        This block ensures all spring-cloud-* libraries use compatible versions.
+        Without this, spring-cloud-starter-gateway above would have no version.
+    -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <!--
+                Spring Boot Maven Plugin
+                Lets you run: mvn spring-boot:run
+                Also packages the app into a single runnable JAR.
+                Lombok is excluded from the final JAR (only needed at compile time).
+            -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

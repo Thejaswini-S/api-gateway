@@ -1,0 +1,69 @@
+server:
+  port: 8080   # API Gateway listens on this port. All client requests come here first.
+
+spring:
+  application:
+    name: api-gateway
+
+  # ── Redis Configuration ────────────────────────────────────────────────────
+  # Redis is running locally via Docker on the default port.
+  # The rate limiter stores per-user request counts here.
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # password: yourpassword   # uncomment if your Redis requires a password
+
+  # ── Route Definitions ─────────────────────────────────────────────────────
+  # These rules tell the gateway: "if the request path matches X, forward to Y"
+  # The gateway checks routes TOP TO BOTTOM and uses the FIRST match.
+  cloud:
+    gateway:
+      routes:
+
+        # Rule 1: any request to /api/users/** → forward to User Service on 8081
+        - id: user-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/users/**
+
+        # Rule 2: any request to /api/orders/** → forward to Order Service on 8082
+        - id: order-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/orders/**
+
+        # Rule 3: any request to /api/products/** → forward to Product Service on 8083
+        - id: product-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/products/**
+
+# ── JWT Settings ───────────────────────────────────────────────────────────
+# secret     : the key used to sign + verify tokens. Must be 32+ characters.
+# expiration : how long a token is valid. 3600000ms = 1 hour.
+# IMPORTANT  : change the secret to something random before using in production.
+jwt:
+  secret: change-this-to-a-very-long-random-secret-key-256bits
+  expiration: 3600000
+
+# ── Rate Limit Settings ────────────────────────────────────────────────────
+# requests-per-minute : max requests allowed per user in a 60-second window
+# queue-timeout-seconds: how long to hold a queued request before returning 429
+rate-limit:
+  requests-per-minute: 10
+  queue-timeout-seconds: 60
+
+# ── Actuator ───────────────────────────────────────────────────────────────
+# Exposes /actuator/health so you can check if the gateway is running.
+# This endpoint is public — no JWT required (whitelisted in AuthFilter).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+
+# ── Logging ───────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.gateway: INFO   # shows our filter logs (→ request, ← response)
